@@ -163,7 +163,7 @@ async function beginLogin(username, password) {
   if (!gtkCookie) throw new Error("ÉcoleDirecte n'a pas transmis le cookie GTK. Vérifie la version API ou réessaie plus tard.");
   const gtk = decodeURIComponent(gtkCookie.slice(4));
   const state = { gtk, cookie: setCookies.join("; "), username, password, expiresAt: Date.now() + 15 * 60 * 1000 };
-  const result = await edRequest("/v3/login.awp", { identifiant: username, motdepasse: password, isRelogin: false, uuid: "" }, state, "post");
+  const result = await edRequest("/v3/login.awp", { identifiant: username, motdepasse: password, isRelogin: false, uuid: "", sesouvenirdemoi: true }, state, "post");
   if (result.code === 250) {
     if (!result.token) throw new Error("Vérification demandée, mais jeton temporaire absent.");
     state.token = result.token;
@@ -193,6 +193,7 @@ async function submitAnswer(state, index) {
     motdepasse: state.password,
     isReLogin: false,
     uuid: "",
+    sesouvenirdemoi: true,
     fa: [{ cn: validation.data.cn, cv: validation.data.cv }]
   }, state, "post");
   const connected = finishAccount(login, state);
