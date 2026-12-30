@@ -74,14 +74,31 @@ function clearSession(res) {
   }
   res.setHeader("Set-Cookie", headers);
 }
-function cookieHeader(headers) {
-  let list = [];
-  if (typeof headers.getSetCookie === "function") list = headers.getSetCookie();
-  else {
-    const raw = headers.get("set-cookie");
-    if (raw) list = raw.split(/,(?=\s*[^;,=\s]+=[^;,]*)/);
+function mergeCookies(state, newCookies) {
+  const merged = new Map(
+    (state.cookie || "").split(";").filter(Boolean).map(x => {
+      const i = x.indexOf("=");
+      return [x.slice(0, i).trim(), x.slice(i + 1).trim()];
+    })
+  );
+
+  for (const item of newCookies) {
+    const i = item.indexOf("=");
+    if (i <= 0) continue;
+
+    const name = item.slice(0, i).trim();
+    const value = item.slice(i + 1).trim();
+
+    merged.set(name, value);
+
+    if (name.toUpperCase() === "GTK") {
+      state.gtk = decodeURIComponent(value);
+    }
   }
-  return list.map(x => x.split(";")[0].trim()).filter(Boolean);
+
+  state.cookie = [...merged]
+    .map(([k, v]) => `${k}=${v}`)
+    .join("; ");
 }
 function encode(data) {
   return "data=" + encodeURIComponent(JSON.stringify(data || {}));
