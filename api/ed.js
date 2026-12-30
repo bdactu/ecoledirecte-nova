@@ -101,8 +101,9 @@ async function edRequest(
   };
   if (state.gtk) headers["X-Gtk"] = state.gtk;
   if (includeToken && state.token) headers["X-Token"] = state.token;
-  if (state.twoFactorToken) headers["2FA-Token"] = state.twoFactorToken;
-  if (state.cookie) headers["Cookie"] = state.cookie;
+if (includeTwoFactor && state.twoFactorToken) {
+  headers["2FA-Token"] = state.twoFactorToken;
+}  if (state.cookie) headers["Cookie"] = state.cookie;
 
   const separator = path.includes("?") ? "&" : "?";
   const response = await fetch(`${API}${path}${separator}verbe=${verb}&v=${VERSION}`, {
