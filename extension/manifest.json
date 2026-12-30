@@ -1,0 +1,27 @@
+
+{
+  "manifest_version": 3,
+  "name": "ÉcoleDirecte Nova Extension",
+  "version": "1.0.0",
+  "description": "Améliore la présentation d'ÉcoleDirecte avec Nova.",
+  "permissions": ["storage", "activeTab"],
+  "host_permissions": [
+    "https://ecoledirecte.com/*",
+    "https://www.ecoledirecte.com/*"
+  ],
+  "action": {
+    "default_title": "ÉcoleDirecte Nova",
+    "default_popup": "popup.html"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://ecoledirecte.com/*",
+        "https://www.ecoledirecte.com/*"
+      ],
+      "js": ["content.js"],
+      "css": ["nova.css"],
+      "run_at": "document_idle"
+    }
+  ]
+}
