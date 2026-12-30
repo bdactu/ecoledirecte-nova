@@ -1,0 +1,75 @@
+
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ÉcoleDirecte Nova</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      width: 320px;
+      padding: 16px;
+      margin: 0;
+      background: #f5f5f5;
+      color: #222;
+      font-family: Arial, sans-serif;
+    }
+    header {
+      background: #f5c400;
+      padding: 15px;
+      border-radius: 13px;
+      margin-bottom: 15px;
+    }
+    h1 { font-size: 19px; margin: 0; }
+    p { font-size: 12px; margin-bottom: 0; }
+    .setting {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 11px 0;
+      border-bottom: 1px solid #ddd;
+      font-size: 13px;
+    }
+    select, button {
+      padding: 9px;
+      border-radius: 8px;
+      border: 1px solid #ccc;
+    }
+    select { width: 100%; margin-top: 7px; }
+    .reset {
+      width: 100%;
+      margin-top: 14px;
+      background: #f5c400;
+      border: 0;
+      font-weight: bold;
+      cursor: pointer;
+    }
+    footer {
+      color: #777;
+      text-align: center;
+      font-size: 11px;
+      margin-top: 15px;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>ÉcoleDirecte Nova</h1>
+    <p>Personnalise ton ÉcoleDirecte.</p>
+  </header>
+
+  <div id="settings"></div>
+
+  <label for="theme">Thème</label>
+  <select id="theme">
+    <option value="yellow">Jaune Nova</option>
+    <option value="normal">Classique</option>
+  </select>
+
+  <button class="reset" id="reset">Réinitialiser</button>
+
+  <footer>ÉcoleDirecte Nova Extension · Version 1.0.0</footer>
+  <script src="popup.js"></script>
+</body>
+</html>
