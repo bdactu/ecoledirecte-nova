@@ -1,0 +1,817 @@
+
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ÉcoleDirecte Nova</title>
+
+<style>
+:root {
+  --yellow:#f5c400;
+  --pale:#fff7d5;
+  --dark:#282828;
+  --bg:#f4f5f7;
+  --white:#fff;
+  --muted:#777;
+  --border:#e9e9e9;
+}
+
+* { box-sizing:border-box; }
+
+body {
+  margin:0;
+  font-family:Arial,sans-serif;
+  background:var(--bg);
+  color:var(--dark);
+}
+
+button,input,select { font:inherit; }
+button { cursor:pointer; }
+.hidden { display:none!important; }
+
+#loginScreen {
+  min-height:100vh;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  padding:20px;
+  background:linear-gradient(135deg,#f5c400,#ffe990);
+}
+
+.login-card {
+  background:white;
+  padding:35px;
+  border-radius:22px;
+  width:100%;
+  max-width:440px;
+  box-shadow:0 15px 50px #0002;
+}
+
+.logo {
+  font-size:29px;
+  font-weight:900;
+  margin-bottom:8px;
+}
+
+.logo span { color:#c49c00; }
+
+.subtitle {
+  color:var(--muted);
+  margin-bottom:25px;
+}
+
+label {
+  display:block;
+  font-weight:bold;
+  font-size:14px;
+  margin:14px 0 7px;
+}
+
+input[type=text],
+input[type=password],
+input[type=date] {
+  width:100%;
+  padding:14px;
+  border:1px solid var(--border);
+  border-radius:10px;
+  outline-color:var(--yellow);
+}
+
+.primary {
+  width:100%;
+  padding:14px;
+  border:0;
+  border-radius:10px;
+  background:var(--yellow);
+  font-weight:bold;
+  margin-top:18px;
+}
+
+.primary:disabled {
+  opacity:.6;
+  cursor:wait;
+}
+
+.error {
+  background:#ffeded;
+  color:#b32626;
+  padding:12px;
+  border-radius:9px;
+  margin-top:15px;
+  font-size:14px;
+}
+
+.info {
+  color:#777;
+  font-size:12px;
+  line-height:1.6;
+  margin-top:20px;
+}
+
+.question {
+  font-size:18px;
+  line-height:1.5;
+  font-weight:bold;
+  margin:20px 0;
+}
+
+.option {
+  display:flex;
+  align-items:center;
+  gap:12px;
+  padding:14px;
+  border:1px solid var(--border);
+  border-radius:11px;
+  margin:9px 0;
+  cursor:pointer;
+  font-weight:normal;
+}
+
+.option:has(input:checked) {
+  border-color:#d4a700;
+  background:var(--pale);
+}
+
+.option input {
+  accent-color:#c49c00;
+  width:18px;
+  height:18px;
+}
+
+#app { display:none; }
+
+.sidebar {
+  position:fixed;
+  inset:0 auto 0 0;
+  width:245px;
+  background:white;
+  padding:22px 15px;
+  border-right:1px solid var(--border);
+  z-index:5;
+}
+
+.sidebar-logo {
+  font-weight:900;
+  font-size:22px;
+  padding:10px;
+  margin-bottom:25px;
+}
+
+.sidebar-logo span { color:#c49c00; }
+
+.menu-label {
+  color:#999;
+  font-size:11px;
+  font-weight:bold;
+  padding:12px;
+}
+
+.nav {
+  display:flex;
+  flex-direction:column;
+  gap:5px;
+}
+
+.nav button {
+  text-align:left;
+  padding:13px;
+  background:none;
+  border:0;
+  border-radius:10px;
+  color:#555;
+  font-weight:bold;
+}
+
+.nav button:hover,
+.nav button.active {
+  background:var(--pale);
+  color:#8b6c00;
+}
+
+.logout {
+  position:absolute;
+  bottom:20px;
+  left:15px;
+  width:calc(100% - 30px);
+  background:#fff0f0!important;
+  color:#b32626!important;
+}
+
+.main {
+  margin-left:245px;
+  padding:28px 35px;
+  min-height:100vh;
+}
+
+.topbar {
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  gap:12px;
+  margin-bottom:28px;
+}
+
+.topbar h1 { margin:0; }
+
+.user-chip {
+  background:white;
+  border:1px solid var(--border);
+  border-radius:25px;
+  padding:10px 14px;
+  font-size:13px;
+}
+
+.mobile-menu {
+  display:none;
+  background:var(--yellow);
+  border:0;
+  padding:10px;
+  border-radius:9px;
+}
+
+.welcome {
+  background:linear-gradient(110deg,#f5c400,#ffe78b);
+  padding:28px;
+  border-radius:17px;
+  margin-bottom:20px;
+}
+
+.welcome h2 { margin:0 0 8px; }
+
+.grid {
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:16px;
+}
+
+.card {
+  background:white;
+  border:1px solid var(--border);
+  border-radius:15px;
+  padding:20px;
+  margin-bottom:16px;
+  min-width:0;
+}
+
+.card h3 { margin-top:0; }
+
+.item {
+  padding:13px 0;
+  border-bottom:1px solid var(--border);
+  overflow-wrap:anywhere;
+}
+
+.item:last-child { border:0; }
+
+.muted {
+  color:var(--muted);
+  font-size:13px;
+}
+
+.notice {
+  padding:14px;
+  background:var(--pale);
+  border-radius:10px;
+  margin-bottom:18px;
+}
+
+.secondary {
+  background:white;
+  border:1px solid var(--border);
+  padding:10px 14px;
+  border-radius:9px;
+}
+
+.loading,.empty {
+  text-align:center;
+  padding:30px;
+  color:#777;
+}
+
+pre {
+  white-space:pre-wrap;
+  overflow-wrap:anywhere;
+  font-size:12px;
+  line-height:1.5;
+  background:#fafafa;
+  padding:15px;
+  border-radius:10px;
+  max-height:500px;
+  overflow:auto;
+}
+
+@media(max-width:800px) {
+  .sidebar {
+    transform:translateX(-100%);
+    transition:transform .2s;
+  }
+
+  .sidebar.open { transform:translateX(0); }
+
+  .main {
+    margin-left:0;
+    padding:18px 14px;
+  }
+
+  .mobile-menu { display:block; }
+
+  .grid { grid-template-columns:1fr; }
+
+  .login-card { padding:25px; }
+}
+</style>
+</head>
+
+<body>
+
+<!-- CONNEXION -->
+
+<section id="loginScreen">
+  <div class="login-card">
+
+    <div class="logo">
+      ÉcoleDirecte <span>Nova</span>
+    </div>
+
+    <div class="subtitle">
+      Votre espace scolaire, autrement.
+    </div>
+
+    <!-- IDENTIFIANTS -->
+
+    <form id="loginForm">
+      <div id="credentials">
+        <label for="username">Identifiant ÉcoleDirecte</label>
+        <input id="username" type="text"
+          autocomplete="username" required>
+
+        <label for="password">Mot de passe</label>
+        <input id="password" type="password"
+          autocomplete="current-password" required>
+
+        <button class="primary" id="loginButton">
+          Se connecter →
+        </button>
+      </div>
+    </form>
+
+    <!-- QUESTIONNAIRE -->
+
+    <div id="challengeBox" class="hidden">
+      <div class="notice">
+        🔐 Vérification de sécurité ÉcoleDirecte
+      </div>
+
+      <p class="muted">
+        Pour confirmer votre identité, répondez
+        à la question suivante.
+      </p>
+
+      <div class="question" id="questionText"></div>
+
+      <form id="challengeForm">
+        <div id="options"></div>
+
+        <button class="primary" id="answerButton">
+          Valider ma réponse →
+        </button>
+      </form>
+    </div>
+
+    <div id="loginError"></div>
+
+    <div class="info">
+      🔒 Connexion via l'API ÉcoleDirecte.
+      Application indépendante et non officielle.
+      Les identifiants et réponses ne sont pas sauvegardés
+      dans le navigateur.
+    </div>
+
+  </div>
+</section>
+
+<!-- APPLICATION -->
+
+<div id="app">
+
+  <aside class="sidebar" id="sidebar">
+
+    <div class="sidebar-logo">
+      ÉcoleDirecte <span>Nova</span>
+    </div>
+
+    <div class="menu-label">ESPACE PERSONNEL</div>
+
+    <nav class="nav">
+      <button data-page="home" class="active">🏠 Accueil</button>
+      <button data-page="edt">📅 Emploi du temps</button>
+      <button data-page="homework">📚 Cahier de textes</button>
+      <button data-page="notes">🎓 Notes</button>
+      <button data-page="school">📋 Vie scolaire</button>
+      <button data-page="books">📖 Manuels numériques</button>
+    </nav>
+
+    <div class="menu-label">AUTRES SERVICES</div>
+
+    <nav class="nav">
+      <button data-page="messages">💬 Messagerie</button>
+      <button data-page="cloud">☁️ Cloud</button>
+      <button data-page="forms">📝 Formulaires</button>
+    </nav>
+
+    <button class="nav logout" id="logoutButton">
+      🚪 Déconnexion
+    </button>
+
+  </aside>
+
+  <main class="main">
+
+    <div class="topbar">
+      <div style="display:flex;align-items:center;gap:12px">
+        <button class="mobile-menu" id="menuButton">☰</button>
+        <h1 id="pageTitle">Accueil</h1>
+      </div>
+
+      <div class="user-chip" id="userName">
+        Mon compte
+      </div>
+    </div>
+
+    <div id="content">
+      <div class="loading">Chargement...</div>
+    </div>
+
+  </main>
+
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+
+let session = null;
+let pendingAuth = null;
+
+const titles = {
+  home:"Accueil",
+  edt:"Emploi du temps",
+  homework:"Cahier de textes",
+  notes:"Notes",
+  school:"Vie scolaire",
+  books:"Manuels numériques",
+  messages:"Messagerie",
+  cloud:"Cloud",
+  forms:"Formulaires"
+};
+
+function escapeHTML(value) {
+  return String(value ?? "").replace(/[&<>"']/g, c => ({
+    "&":"&amp;",
+    "<":"&lt;",
+    ">":"&gt;",
+    '"':"&quot;",
+    "'":"&#39;"
+  })[c]);
+}
+
+async function callAPI(action, data = {}) {
+  const response = await fetch("/api/ed", {
+    method:"POST",
+    headers:{"Content-Type":"application/json"},
+    cache:"no-store",
+    body:JSON.stringify({action,...data})
+  });
+
+  const result = await response.json();
+
+  if (!response.ok) {
+    throw new Error(result.error || "Erreur API.");
+  }
+
+  return result;
+}
+
+function displayError(message) {
+  $("loginError").innerHTML =
+    `<div class="error">${escapeHTML(message)}</div>`;
+}
+
+function setBusy(button, busy, text) {
+  button.disabled = busy;
+  if (text) button.textContent = text;
+}
+
+function clearPending() {
+  if (pendingAuth) {
+    pendingAuth.password = "";
+    pendingAuth.username = "";
+  }
+  pendingAuth = null;
+}
+
+function showLogin() {
+  $("app").style.display = "none";
+  $("loginScreen").style.display = "flex";
+  $("credentials").classList.remove("hidden");
+  $("challengeBox").classList.add("hidden");
+  $("loginForm").reset();
+  $("challengeForm").reset();
+  $("loginError").innerHTML = "";
+  clearPending();
+  session = null;
+}
+
+function enterApplication(result) {
+  if (!result.accounts?.length) {
+    throw new Error("Aucun compte disponible.");
+  }
+
+  const accounts = result.accounts;
+  const account = accounts.find(a => a.main) || accounts[0];
+
+  session = {
+    token:result.token,
+    account
+  };
+
+  clearPending();
+
+  $("loginScreen").style.display = "none";
+  $("app").style.display = "block";
+
+  $("userName").textContent =
+    `${account.prenom || ""} ${account.nom || ""}`;
+
+  navigate("home");
+}
+
+// ÉTAPE 1 : IDENTIFIANTS
+
+$("loginForm").addEventListener("submit", async event => {
+  event.preventDefault();
+
+  const button = $("loginButton");
+
+  $("loginError").innerHTML = "";
+  setBusy(button,true,"Connexion...");
+
+  const username = $("username").value.trim();
+  const password = $("password").value;
+
+  try {
+    const result = await callAPI("login", {
+      username,
+      password
+    });
+
+    if (result.stage === "challenge") {
+      pendingAuth = {
+        username,
+        password,
+        gtk:result.gtk,
+        token:result.token
+      };
+
+      $("credentials").classList.add("hidden");
+
+      await loadChallenge();
+
+    } else {
+      $("password").value = "";
+      enterApplication(result);
+    }
+
+  } catch(error) {
+    displayError(error.message);
+  } finally {
+    setBusy(button,false,"Se connecter →");
+  }
+});
+
+// ÉTAPE 2 : AFFICHER LE QUESTIONNAIRE
+
+async function loadChallenge() {
+  const result = await callAPI("challenge", {
+    token:pendingAuth.token
+  });
+
+  $("questionText").textContent = result.question;
+
+  $("options").innerHTML = result.propositions.map(option => `
+    <label class="option">
+      <input type="radio"
+        name="challengeChoice"
+        value="${option.id}"
+        required>
+      <span>${escapeHTML(option.label)}</span>
+    </label>
+  `).join("");
+
+  // Les valeurs encodées restent en mémoire uniquement.
+  pendingAuth.propositions = result.propositions;
+
+  $("challengeBox").classList.remove("hidden");
+  $("loginError").innerHTML = "";
+}
+
+// ÉTAPE 3 : TRANSMETTRE LA RÉPONSE
+
+$("challengeForm").addEventListener("submit", async event => {
+  event.preventDefault();
+
+  const button = $("answerButton");
+  const selected = document.querySelector(
+    'input[name="challengeChoice"]:checked'
+  );
+
+  if (!selected) return;
+
+  setBusy(button,true,"Vérification...");
+
+  try {
+    const option = pendingAuth.propositions[
+      Number(selected.value)
+    ];
+
+    if (!option) {
+      throw new Error("Choix invalide.");
+    }
+
+    const validation = await callAPI("answer", {
+      token:pendingAuth.token,
+      choice:option.encoded
+    });
+
+    // ÉTAPE 4 : CONNEXION FINALE
+
+    const result = await callAPI("finish", {
+      username:pendingAuth.username,
+      password:pendingAuth.password,
+      gtk:pendingAuth.gtk,
+      cn:validation.cn,
+      cv:validation.cv
+    });
+
+    enterApplication(result);
+
+  } catch(error) {
+    displayError(error.message);
+  } finally {
+    setBusy(button,false,"Valider ma réponse →");
+  }
+});
+
+// NAVIGATION
+
+document.querySelectorAll("[data-page]").forEach(button => {
+  button.addEventListener("click", () => {
+    navigate(button.dataset.page);
+  });
+});
+
+$("menuButton").addEventListener("click", () => {
+  $("sidebar").classList.toggle("open");
+});
+
+$("logoutButton").addEventListener("click", showLogin);
+
+function loading() {
+  $("content").innerHTML =
+    '<div class="loading">⏳ Chargement...</div>';
+}
+
+function empty(message) {
+  return `<div class="empty">${escapeHTML(message)}</div>`;
+}
+
+function card(title,body) {
+  return `
+    <section class="card">
+      <h3>${title}</h3>
+      ${body}
+    </section>
+  `;
+}
+
+function formatData(data) {
+  if (!data || (
+    Array.isArray(data) && data.length === 0
+  )) {
+    return empty("Aucune donnée disponible.");
+  }
+
+  if (typeof data === "object") {
+    return `<pre>${escapeHTML(JSON.stringify(data,null,2))}</pre>`;
+  }
+
+  return `<p>${escapeHTML(data)}</p>`;
+}
+
+function dateISO(date) {
+  const y = date.getFullYear();
+  const m = String(date.getMonth()+1).padStart(2,"0");
+  const d = String(date.getDate()).padStart(2,"0");
+  return `${y}-${m}-${d}`;
+}
+
+async function getSchoolData(module,date) {
+  const response = await callAPI("data",{
+    token:session.token,
+    accountId:session.account.id,
+    module,
+    date
+  });
+
+  return response;
+}
+
+async function navigate(page) {
+  if (!session) return;
+
+  $("pageTitle").textContent = titles[page] || "Accueil";
+
+  document.querySelectorAll("[data-page]").forEach(button => {
+    button.classList.toggle(
+      "active",
+      button.dataset.page === page
+    );
+  });
+
+  $("sidebar").classList.remove("open");
+
+  loading();
+
+  try {
+    if (page === "messages" ||
+        page === "cloud" ||
+        page === "forms") {
+      $("content").innerHTML = `
+        <div class="welcome">
+          <h2>🚧 ${escapeHTML(titles[page])}</h2>
+          <p>Cette rubrique sera intégrée dans une prochaine version.</p>
+        </div>
+      `;
+      return;
+    }
+
+    let data;
+
+    if (page === "edt") {
+      const start = new Date();
+      const end = new Date();
+      end.setDate(end.getDate()+6);
+
+      data = await getSchoolData("edt",{
+        start:dateISO(start),
+        end:dateISO(end)
+      });
+
+    } else {
+      data = await getSchoolData(page);
+    }
+
+    if (page === "home") {
+      $("content").innerHTML = `
+        <div class="welcome">
+          <h2>Bonjour ${
+            escapeHTML(session.account.prenom || "")
+          } 👋</h2>
+          <p>Bienvenue dans votre espace scolaire.</p>
+        </div>
+
+        <div class="grid">
+          ${card("👤 Mon établissement",`
+            <strong>${escapeHTML(
+              session.account.nomEtablissement || "Mon établissement"
+            )}</strong>
+            <p class="muted">${escapeHTML(
+              session.account.profile?.classe?.libelle || ""
+            )}</p>
+          `)}
+
+          ${card("🎒 Mon compte",`
+            <strong>${escapeHTML(session.account.prenom)}
+            ${escapeHTML(session.account.nom)}</strong>
+            <p class="muted">Compte connecté</p>
+          `)}
+        </div>
+
+        ${card("📰 Actualités et notifications",
+          formatData(data))}
+      `;
+
+    } else {
+      $("content").innerHTML =
+        card(titles[page],formatData(data));
+    }
+
+  } catch(error) {
+    $("content").innerHTML =
+      `<div class="error">${escapeHTML(error.message)}</div>`;
+  }
+}
+</script>
+
+</body>
+</html>
