@@ -134,15 +134,10 @@ if (includeTwoFactor && state.twoFactorToken) {
   try { result = JSON.parse(raw); }
   catch { throw new Error(`Réponse ÉcoleDirecte illisible (HTTP ${response.status}).`); }
 
-  const newCookies = cookieHeader(response.headers);
-  if (newCookies.length) {
-    const merged = new Map((state.cookie || "").split(";").filter(Boolean).map(x => {
-      const i = x.indexOf("="); return [x.slice(0, i).trim(), x.slice(i + 1).trim()];
-    }));
-    for (const item of newCookies) {
-      const i = item.indexOf("=");
-      if (i > 0) merged.set(item.slice(0, i).trim(), item.slice(i + 1).trim());
-    }
+const newCookies = cookieHeader(response.headers);
+if (newCookies.length) {
+  mergeCookies(state, newCookies);
+}
     state.cookie = [...merged].map(([k, v]) => `${k}=${v}`).join("; ");
   }
   // Pendant le QCM, conserver impérativement le token reçu au login initial.
