@@ -2,13 +2,13 @@
 const crypto = require("node:crypto");
 
 const API = "https://api.ecoledirecte.com";
-const VERSION = process.env.ED_API_VERSION || "4.79.0";
+const VERSION = process.env.ED_API_VERSION || "4.96.3";
 const USER_AGENT =
   "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36";
 const SESSION_COOKIE = "ednova_session";
 
 /* =========================================================
-   SESSION ET CHIFFREMENT
+   CHIFFREMENT DE SESSION
 ========================================================= */
 
 function key() {
@@ -65,7 +65,7 @@ function decrypt(value) {
 }
 
 /* =========================================================
-   COOKIES DU NAVIGATEUR
+   COOKIES DE SESSION NOVA
 ========================================================= */
 
 function cookies(req) {
@@ -216,13 +216,13 @@ function mergeCookies(state, newCookies) {
     .join("; ");
 }
 
-/* =========================================================
-   REQUÊTES ÉCOLEDIRECTE
-========================================================= */
-
 function encode(data) {
   return "data=" + encodeURIComponent(JSON.stringify(data || {}));
 }
+
+/* =========================================================
+   REQUÊTES ÉCOLEDIRECTE
+========================================================= */
 
 async function edRequest(
   path,
@@ -279,14 +279,13 @@ async function edRequest(
     );
   }
 
-  // Mise à jour des cookies renvoyés par ÉcoleDirecte.
   const newCookies = cookieHeader(response.headers);
 
   if (newCookies.length) {
     mergeCookies(state, newCookies);
   }
 
-  // Conservation du jeton initial pendant le questionnaire.
+  // Pendant le questionnaire, le jeton initial doit être conservé.
   const returnedToken =
     response.headers.get("x-token") || result.token;
 
@@ -373,6 +372,7 @@ function finishAccount(result, state) {
 ========================================================= */
 
 async function beginLogin(username, password) {
+  // 1. Récupération du GTK et des cookies initiaux.
   const bootstrap = await fetch(
     `${API}/v3/login.awp?gtk=1&v=${VERSION}`,
     {
@@ -384,6 +384,12 @@ async function beginLogin(username, password) {
       cache: "no-store"
     }
   );
+
+  if (!bootstrap.ok) {
+    throw new Error(
+      `Échec de l'initialisation ÉcoleDirecte (HTTP ${bootstrap.status}).`
+    );
+  }
 
   const setCookies = cookieHeader(bootstrap.headers);
 
@@ -397,7 +403,13 @@ async function beginLogin(username, password) {
     );
   }
 
-  const gtk = decodeURIComponent(gtkCookie.slice(4));
+  let gtk;
+
+  try {
+    gtk = decodeURIComponent(gtkCookie.slice(4));
+  } catch {
+    gtk = gtkCookie.slice(4);
+  }
 
   const state = {
     gtk,
@@ -407,6 +419,7 @@ async function beginLogin(username, password) {
     expiresAt: Date.now() + 15 * 60 * 1000
   };
 
+  // 2. Première connexion.
   const result = await edRequest(
     "/v3/login.awp",
     {
@@ -418,10 +431,18 @@ async function beginLogin(username, password) {
     state,
     "post",
     false,
+    false,
     false
   );
 
+  // 3. Vérification éventuelle.
   if (result.code === 250) {
+    if (result.data?.totp === true) {
+      throw new Error(
+        "ÉcoleDirecte demande un code temporaire TOTP, qui n'est pas encore pris en charge par cette version de Nova."
+      );
+    }
+
     if (!result.token) {
       throw new Error(
         "Vérification demandée, mais jeton temporaire absent."
@@ -439,13 +460,11 @@ async function beginLogin(username, password) {
     };
   }
 
+  // 4. Connexion directe sans questionnaire.
   const connected = finishAccount(result, state);
 
   delete connected.password;
   delete connected.username;
-
-  connected.expiresAt =
-    Date.now() + 8 * 60 * 60 * 1000;
 
   return {
     state: connected,
@@ -466,6 +485,8 @@ async function getChallenge(state) {
     {},
     state,
     "get",
+    true,
+    true,
     true
   );
 
@@ -485,6 +506,7 @@ async function getChallenge(state) {
     throw new Error("Questionnaire reçu incomplet.");
   }
 
+  // Conserver les propositions encodées pour envoyer la valeur exacte.
   state.propositions = result.data.propositions;
 
   return {
@@ -494,7 +516,7 @@ async function getChallenge(state) {
 }
 
 /* =========================================================
-   VALIDATION DE LA RÉPONSE ET RECONNEXION
+   VALIDATION ET RECONNEXION
 ========================================================= */
 
 async function submitAnswer(state, index) {
@@ -506,7 +528,7 @@ async function submitAnswer(state, index) {
     throw new Error("Sélection de réponse invalide.");
   }
 
-  // Validation de la réponse au questionnaire.
+  // 1. Envoi de la réponse au questionnaire.
   const validation = await edRequest(
     "/v3/connexion/doubleauth.awp",
     {
@@ -514,6 +536,8 @@ async function submitAnswer(state, index) {
     },
     state,
     "post",
+    true,
+    true,
     true
   );
 
@@ -528,7 +552,9 @@ async function submitAnswer(state, index) {
     );
   }
 
-  // Reconnexion avec les informations de validation reçues.
+  // 2. Deuxième login avec les données cn/cv.
+  // L'ancien X-Token et l'ancien 2FA-Token ne sont pas envoyés.
+  // Le GTK et les cookies initiaux restent présents.
   const login = await edRequest(
     "/v3/login.awp",
     {
@@ -552,7 +578,7 @@ async function submitAnswer(state, index) {
 
   if (login.code === 505) {
     throw new Error(
-      `ÉcoleDirecte a refusé la reconnexion après le questionnaire (code ${login.code}) : ${login.message || "message non fourni"}. Le premier login avait demandé une vérification, mais la seconde requête a été rejetée. Aucun identifiant, mot de passe ou jeton n'est affiché.`
+      `ÉcoleDirecte a refusé la reconnexion après le questionnaire (code 505) : ${login.message || "message non fourni"}. La réponse de validation était présente (cn/cv), mais le serveur a refusé le second login. Vérifie la version API ${VERSION} et réessaie plus tard. Aucun identifiant, mot de passe, cookie ou jeton n'est affiché.`
     );
   }
 
@@ -657,10 +683,7 @@ async function schoolData(state, module, options = {}) {
         ? options.folder
         : "";
 
-    if (
-      folder.length > 1500 ||
-      /[\r\n]/.test(folder)
-    ) {
+    if (folder.length > 1500 || /[\r\n]/.test(folder)) {
       throw new Error("Chemin Cloud invalide.");
     }
 
@@ -751,7 +774,7 @@ async function schoolData(state, module, options = {}) {
         surveys = surveyResult.data;
       }
     } catch {
-      // Les sondages peuvent ne pas être activés pour ce compte.
+      // Les sondages peuvent ne pas être activés.
     }
 
     return {
@@ -768,7 +791,7 @@ async function schoolData(state, module, options = {}) {
 ========================================================= */
 
 async function downloadCloudFile(state, fileId) {
-  const id = validId(state.accountId);
+  validId(state.accountId);
 
   if (
     typeof fileId !== "string" ||
@@ -856,7 +879,7 @@ async function downloadCloudFile(state, fileId) {
 }
 
 /* =========================================================
-   ROUTEUR API VERCEL
+   ROUTEUR VERCEL
 ========================================================= */
 
 module.exports = async function handler(req, res) {
@@ -864,11 +887,9 @@ module.exports = async function handler(req, res) {
   res.setHeader("X-Content-Type-Options", "nosniff");
 
   if (req.method !== "POST") {
-    return res
-      .status(405)
-      .json({
-        error: "Méthode non autorisée."
-      });
+    return res.status(405).json({
+      error: "Méthode non autorisée."
+    });
   }
 
   const origin = req.headers.origin;
@@ -879,18 +900,14 @@ module.exports = async function handler(req, res) {
   if (origin && host) {
     try {
       if (new URL(origin).host !== host) {
-        return res
-          .status(403)
-          .json({
-            error: "Origine refusée."
-          });
+        return res.status(403).json({
+          error: "Origine refusée."
+        });
       }
     } catch {
-      return res
-        .status(403)
-        .json({
-          error: "Origine invalide."
-        });
+      return res.status(403).json({
+        error: "Origine invalide."
+      });
     }
   }
 
@@ -900,7 +917,7 @@ module.exports = async function handler(req, res) {
         ? JSON.parse(req.body)
         : (req.body || {});
 
-    /* ÉTAT DE LA SESSION */
+    /* ÉTAT DE SESSION */
 
     if (body.action === "status") {
       const state = readSession(req);
@@ -959,7 +976,7 @@ module.exports = async function handler(req, res) {
       return res.status(200).json(result);
     }
 
-    /* RÉPONSE À LA QUESTION */
+    /* RÉPONSE AU QUESTIONNAIRE */
 
     if (body.action === "answer") {
       const state = readSession(req);
@@ -983,7 +1000,7 @@ module.exports = async function handler(req, res) {
       });
     }
 
-    /* RÉCUPÉRATION DES DONNÉES */
+    /* DONNÉES SCOLAIRES */
 
     if (body.action === "data") {
       const state = readSession(req);
@@ -1052,17 +1069,13 @@ module.exports = async function handler(req, res) {
       });
     }
 
-    return res
-      .status(400)
-      .json({
-        error: "Action inconnue."
-      });
+    return res.status(400).json({
+      error: "Action inconnue."
+    });
 
   } catch (error) {
-    return res
-      .status(400)
-      .json({
-        error: error.message || "Erreur inconnue."
-      });
+    return res.status(400).json({
+      error: error.message || "Erreur inconnue."
+    });
   }
 };
