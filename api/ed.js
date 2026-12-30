@@ -86,8 +86,15 @@ function cookieHeader(headers) {
 function encode(data) {
   return "data=" + encodeURIComponent(JSON.stringify(data || {}));
 }
-async function edRequest(path, data = {}, state = {}, verb = "get", preserveToken = false, includeToken = true) {
-  const headers = {
+async function edRequest(
+  path,
+  data = {},
+  state = {},
+  verb = "get",
+  preserveToken = false,
+  includeToken = true,
+  includeTwoFactor = true
+) {  const headers = {
     "Content-Type": "application/x-www-form-urlencoded",
     "User-Agent": USER_AGENT,
     "Accept": "application/json, text/plain, */*"
