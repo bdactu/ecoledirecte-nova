@@ -202,8 +202,7 @@ async function submitAnswer(state, index) {
     isReLogin: false,
     uuid: "",
     fa: [{ cn: validation.data.cn, cv: validation.data.cv }]
-  }, state, "post", false, false);
-  if (login.code === 505) {
+}, state, "post", false, false, false);  if (login.code === 505) {
     throw new Error(`ÉcoleDirecte a refusé la reconnexion après le questionnaire (code ${login.code}) : ${login.message || "message non fourni"}. Le premier login avait demandé une vérification, mais la seconde requête a été rejetée. Aucun identifiant, mot de passe ou jeton n'est affiché.`);
   }
   const connected = finishAccount(login, state);
