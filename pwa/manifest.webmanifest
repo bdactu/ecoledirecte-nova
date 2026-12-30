@@ -1,0 +1,21 @@
+
+{
+  "id": "/pwa/",
+  "name": "ÉcoleDirecte Nova",
+  "short_name": "Nova",
+  "description": "Accès rapide à ÉcoleDirecte Nova.",
+  "lang": "fr",
+  "start_url": "/pwa/",
+  "scope": "/pwa/",
+  "display": "standalone",
+  "background_color": "#fff9d9",
+  "theme_color": "#f5c400",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}
