@@ -86,7 +86,7 @@ function cookieHeader(headers) {
 function encode(data) {
   return "data=" + encodeURIComponent(JSON.stringify(data || {}));
 }
-async function edRequest(path, data = {}, state = {}, verb = "get") {
+async function edRequest(path, data = {}, state = {}, verb = "get", preserveToken = false) {
   const headers = {
     "Content-Type": "application/x-www-form-urlencoded",
     "User-Agent": USER_AGENT,
@@ -120,8 +120,9 @@ async function edRequest(path, data = {}, state = {}, verb = "get") {
     }
     state.cookie = [...merged].map(([k, v]) => `${k}=${v}`).join("; ");
   }
+  // Pendant le QCM, conserver impérativement le token reçu au login initial.
   const returnedToken = response.headers.get("x-token") || result.token;
-  if (returnedToken) state.token = returnedToken;
+  if (!preserveToken && returnedToken) state.token = returnedToken;
   const twoFactor = response.headers.get("2fa-token") || response.headers.get("x-2fa-token");
   if (twoFactor) state.twoFactorToken = twoFactor;
 
@@ -144,11 +145,8 @@ function accountSafe(a) {
     profile: { classe: { libelle: a.profile?.classe?.libelle || "" } }
   };
 }
-function finishAccount(result, state, phase = "connexion initiale") {
-  if (result.code !== 200 || !result.token) {
-    const detail = result.message || "Aucun jeton de session reçu.";
-    throw new Error(`Échec pendant ${phase} — code ÉcoleDirecte ${result.code ?? "inconnu"} : ${detail}`);
-  }
+function finishAccount(result, state) {
+  if (result.code !== 200 || !result.token) throw new Error(result.message || `Connexion refusée (code ${result.code}).`);
   const accounts = result.data?.accounts || [];
   if (!accounts.length) throw new Error("ÉcoleDirecte n'a retourné aucun compte.");
   const account = accounts.find(x => x.main) || accounts[0];
@@ -165,20 +163,20 @@ async function beginLogin(username, password) {
   if (!gtkCookie) throw new Error("ÉcoleDirecte n'a pas transmis le cookie GTK. Vérifie la version API ou réessaie plus tard.");
   const gtk = decodeURIComponent(gtkCookie.slice(4));
   const state = { gtk, cookie: setCookies.join("; "), username, password, expiresAt: Date.now() + 15 * 60 * 1000 };
-  const result = await edRequest("/v3/login.awp", { identifiant: username, motdepasse: password, isReLogin: false, uuid: "" }, state, "post");
+  const result = await edRequest("/v3/login.awp", { identifiant: username, motdepasse: password, isRelogin: false, uuid: "" }, state, "post");
   if (result.code === 250) {
     if (!result.token) throw new Error("Vérification demandée, mais jeton temporaire absent.");
     state.token = result.token;
     state.stage = "pending";
     return { state, response: { stage: "challenge" } };
   }
-  const connected = finishAccount(result, state, "la connexion initiale");
+  const connected = finishAccount(result, state);
   delete connected.password;
   connected.expiresAt = Date.now() + 8 * 60 * 60 * 1000;
   return { state: connected, response: { stage: "connected", account: connected.account } };
 }
 async function getChallenge(state) {
-  const result = await edRequest("/v3/connexion/doubleauth.awp", {}, state, "get");
+  const result = await edRequest("/v3/connexion/doubleauth.awp", {}, state, "get", true);
   if (result.code !== 200 || !result.data) throw new Error(result.message || "Question de sécurité indisponible.");
   const question = decodeBase64(result.data.question);
   const propositions = (result.data.propositions || []).map(decodeBase64);
@@ -188,7 +186,7 @@ async function getChallenge(state) {
 }
 async function submitAnswer(state, index) {
   if (!Number.isInteger(index) || !state.propositions || !state.propositions[index]) throw new Error("Sélection de réponse invalide.");
-  const validation = await edRequest("/v3/connexion/doubleauth.awp", { choix: state.propositions[index] }, state, "post");
+  const validation = await edRequest("/v3/connexion/doubleauth.awp", { choix: state.propositions[index] }, state, "post", true);
   if (validation.code !== 200 || !validation.data?.cn || !validation.data?.cv) throw new Error(validation.message || "ÉcoleDirecte n'a pas accepté la réponse.");
   const login = await edRequest("/v3/login.awp", {
     identifiant: state.username,
@@ -197,7 +195,7 @@ async function submitAnswer(state, index) {
     uuid: "",
     fa: [{ cn: validation.data.cn, cv: validation.data.cv }]
   }, state, "post");
-  const connected = finishAccount(login, state, "la reconnexion après la question de sécurité");
+  const connected = finishAccount(login, state);
   delete connected.password;
   delete connected.username;
   delete connected.propositions;
